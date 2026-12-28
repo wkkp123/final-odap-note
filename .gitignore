@@ -1,0 +1,8 @@
+.DS_Store
+data/batches/
+data/batch_outputs/
+data/all_concepts_library.json
+data/rich_concepts_library.json
+data/raw_questions.json
+data/concept_pool.json
+data/initial_matches.json

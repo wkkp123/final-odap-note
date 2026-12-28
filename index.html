@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>최종 오답노트 — 개념 + 오답·체크 문제 + 상세 해설</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-icon">🎯</span>
+          <div>
+            <h1>최종 오답노트</h1>
+            <p id="totalStatsSub" class="brand-sub">로딩 중...</p>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" title="사이드바 닫기">✕</button>
+      </div>
+
+      <div class="sidebar-body">
+        <!-- Progress -->
+        <div class="sidebar-section">
+          <div class="progress-header">
+            <span class="section-label" style="margin-bottom:0;">복습 완료율</span>
+            <span id="reviewProgressText" class="progress-text">0 / 0 (0%)</span>
+          </div>
+          <div class="progress-track">
+            <div id="reviewProgressFill" class="progress-fill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="sidebar-section">
+          <div class="section-label">문항 상태 필터</div>
+          <div class="status-filter-grid" id="statusFilterGroup">
+            <button class="filter-pill active" data-status="all">전체 <span class="cnt" id="cntStatusAll">0</span></button>
+            <button class="filter-pill st-wrong" data-status="wrong">❌ 오답 <span class="cnt" id="cntStatusWrong">0</span></button>
+            <button class="filter-pill st-checked" data-status="checked">⚑ 체크 <span class="cnt" id="cntStatusChecked">0</span></button>
+            <button class="filter-pill st-both" data-status="both">🔥 오답+체크 <span class="cnt" id="cntStatusBoth">0</span></button>
+            <button class="filter-pill st-unreviewed" data-status="unreviewed">⬜ 미복습 <span class="cnt" id="cntStatusUnreviewed">0</span></button>
+          </div>
+        </div>
+
+        <!-- Importance Filter -->
+        <div class="sidebar-section">
+          <div class="section-label">카드 중요도 (단축키 1·2·3)</div>
+          <div class="imp-filter-group" id="impFilterGroup">
+            <button class="imp-pill active" data-imp="all">전체 <span class="cnt" id="cntImpAll">0</span></button>
+            <button class="imp-pill imp-1" data-imp="1">1 최상 <span class="cnt" id="cntImp1">0</span></button>
+            <button class="imp-pill imp-2" data-imp="2">2 중요 <span class="cnt" id="cntImp2">0</span></button>
+            <button class="imp-pill imp-3" data-imp="3">3 확인 <span class="cnt" id="cntImp3">0</span></button>
+            <button class="imp-pill imp-0" data-imp="0">미체크 <span class="cnt" id="cntImp0">0</span></button>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="onlyHighlightedChk" />
+            <span>형광펜 표시된 카드만 보기</span>
+          </label>
+        </div>
+
+        <!-- Source Book Filter -->
+        <div class="sidebar-section">
+          <div class="section-label">출처 개념서 필터</div>
+          <select id="sourceBookFilter" class="select-input">
+            <option value="all">모든 개념서</option>
+          </select>
+        </div>
+
+        <!-- Subject Navigation -->
+        <div class="sidebar-section subjects-section">
+          <div class="section-label">과목 목록 (17과목)</div>
+          <nav id="subjectNav" class="subject-nav"></nav>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="exportBackupBtn" class="btn-secondary small" title="중요도·형광펜·복습체크 저장">💾 백업</button>
+        <button id="importBackupBtn" class="btn-secondary small" title="백업 JSON 불러오기">📂 불러오기</button>
+        <input type="file" id="importFileInput" accept=".json" hidden />
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Top Sticky Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" title="메뉴 열기">☰</button>
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="개념, 약물명, 처방, 문제, 해설 검색..." autocomplete="off" />
+            <button id="clearSearchBtn" class="clear-search-btn hidden" title="검색어 지우기">✕</button>
+          </div>
+        </div>
+
+        <div class="topbar-center">
+          <div class="highlighter-bar" title="글자를 드래그한 뒤 키보드 1·2·3·4로 형광펜을 칠하거나, 색상을 클릭해 고정하면 드래그 즉시 칠해집니다.">
+            <span class="hl-label">형광펜</span>
+            <button class="hl-swatch" data-color="yellow" title="노랑 형광펜">1</button>
+            <button class="hl-swatch" data-color="pink" title="분홍 형광펜">2</button>
+            <button class="hl-swatch" data-color="green" title="연두 형광펜">3</button>
+            <button class="hl-swatch" data-color="blue" title="하늘 형광펜">4</button>
+            <span id="hlModeHint" class="hl-mode-hint">드래그+1~4</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button id="toggleAllQuestionsBtn" class="btn-ghost" title="모든 카드의 연결 문제 펼치기/접기">문제 접기</button>
+          <button id="toggleAllAnswersBtn" class="btn-ghost" title="모든 문제의 정답·해설 보이기/숨기기">해설 숨김</button>
+          <button id="themeToggleBtn" class="icon-btn" title="다크모드 전환">🌙</button>
+        </div>
+      </header>
+
+      <!-- Active Subject & Summary Banner -->
+      <div class="content-header">
+        <div>
+          <h2 id="currentSubjectTitle">전과목 최종 오답노트</h2>
+          <p id="currentFilterSummary" class="content-sub"></p>
+        </div>
+        <div class="sort-wrap">
+          <select id="sortSelect" class="select-input compact">
+            <option value="default">기본 과목순</option>
+            <option value="wrong-desc">오답 많은 개념순</option>
+            <option value="q-desc">연결 문제 많은 순</option>
+            <option value="imp-asc">중요도 높은 순 (1→2→3)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Cards Container -->
+      <main id="cardsContainer" class="cards-container"></main>
+
+      <!-- Pagination -->
+      <div id="paginationBar" class="pagination-bar hidden">
+        <button id="loadMoreBtn" class="btn-primary">더 보기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Highlighter Popover -->
+  <div id="hlPopover" class="hl-popover hidden" role="toolbar" aria-label="형광펜 색상 선택">
+    <button class="hl-pop-btn" data-color="yellow" title="노랑 (1)"></button>
+    <button class="hl-pop-btn" data-color="pink" title="분홍 (2)"></button>
+    <button class="hl-pop-btn" data-color="green" title="연두 (3)"></button>
+    <button class="hl-pop-btn" data-color="blue" title="하늘 (4)"></button>
+    <button class="hl-pop-erase hidden" id="hlPopEraseBtn" title="형광펜 지우기">✕</button>
+  </div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="data/odap_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
