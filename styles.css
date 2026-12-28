@@ -501,6 +501,18 @@ html, body {
   color: var(--text); white-space: pre-line;
 }
 
+/* Hanja Readings */
+.hanja-read::after {
+  content: attr(data-read);
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 0.88em;
+  margin-left: 1px;
+}
+body.hide-hanja-read .hanja-read::after {
+  content: none;
+}
+
 /* Highlights */
 mark.user-hl {
   border-radius: 3px; padding: 0 2px; cursor: pointer; color: inherit;

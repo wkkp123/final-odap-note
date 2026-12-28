@@ -6,3 +6,7 @@ data/rich_concepts_library.json
 data/raw_questions.json
 data/concept_pool.json
 data/initial_matches.json
+data/known_hanja.json
+data/missing_hanja.json
+data/hanja_chunk_*.json
+data/hanja_out_*.json

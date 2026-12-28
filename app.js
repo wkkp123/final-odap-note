@@ -20,6 +20,7 @@
     pageLimit: PAGE_SIZE,
     allQuestionsOpen: true,
     allAnswersOpen: true,
+    showHanjaRead: true,
     lockedHlColor: null,
     selectedCardId: null,
     theme: 'light',
@@ -361,6 +362,7 @@
 
     const slice = filtered.slice(0, state.pageLimit);
     container.innerHTML = slice.map(renderCardHtml).join('');
+    applyHanjaReadingsToElement(container);
 
     if (filtered.length > state.pageLimit) {
       pagBar.classList.remove('hidden');
@@ -368,6 +370,65 @@
         `더 보기 (${slice.length} / ${filtered.length} 개념)`;
     } else {
       pagBar.classList.add('hidden');
+    }
+  }
+
+  function applyHanjaReadingsToElement(el) {
+    const dict = window.HANJA_READINGS;
+    if (!el || !dict) return;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !/[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/.test(node.nodeValue)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        const p = node.parentElement;
+        if (!p || p.closest('textarea, input, script, style, svg, .hanja-read')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const textNodes = [];
+    let n;
+    while ((n = walker.nextNode())) textNodes.push(n);
+
+    const re = /[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]+/g;
+    for (const node of textNodes) {
+      const val = node.nodeValue;
+      re.lastIndex = 0;
+      let match;
+      let lastIdx = 0;
+      let changed = false;
+      const frag = document.createDocumentFragment();
+      const parent = node.parentNode;
+      const prevSibText = node.previousSibling ? (node.previousSibling.textContent || '') : '';
+      const nextSibText = node.nextSibling ? (node.nextSibling.textContent || '') : '';
+
+      while ((match = re.exec(val)) !== null) {
+        const word = match[0];
+        const start = match.index;
+        const end = start + word.length;
+        const beforeTxt = start === 0 ? prevSibText : val.slice(0, start);
+        const afterTxt = end === val.length ? nextSibText : val.slice(end);
+
+        const alreadyAfter = /^\s*\(\s*[가-힣]/.test(afterTxt);
+        const alreadyBefore = /[가-힣][·\s]*\(\s*$/.test(beforeTxt) && /^\s*\)/.test(afterTxt);
+        const reading = (!alreadyAfter && !alreadyBefore) ? dict[word] : null;
+        if (reading) {
+          changed = true;
+          frag.appendChild(document.createTextNode(val.slice(lastIdx, end)));
+          const span = document.createElement('span');
+          span.className = 'hanja-read';
+          span.setAttribute('data-read', `(${reading})`);
+          span.setAttribute('aria-hidden', 'true');
+          frag.appendChild(span);
+          lastIdx = end;
+        }
+      }
+      if (changed) {
+        if (lastIdx < val.length) frag.appendChild(document.createTextNode(val.slice(lastIdx)));
+        if (parent) parent.replaceChild(frag, node);
+      }
     }
   }
 
@@ -544,6 +605,12 @@
     });
 
     // Global toggles
+    document.getElementById('toggleHanjaBtn').addEventListener('click', (e) => {
+      state.showHanjaRead = !state.showHanjaRead;
+      document.body.classList.toggle('hide-hanja-read', !state.showHanjaRead);
+      e.target.textContent = state.showHanjaRead ? '한자음 ON' : '한자음 OFF';
+    });
+
     document.getElementById('toggleAllQuestionsBtn').addEventListener('click', (e) => {
       state.allQuestionsOpen = !state.allQuestionsOpen;
       e.target.textContent = state.allQuestionsOpen ? '문제 접기' : '문제 펼치기';
